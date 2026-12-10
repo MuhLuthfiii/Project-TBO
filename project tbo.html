@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoPass — Simulator DFA Validasi Password</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            navy: '#0A1138',
+            ice: '#F2F9FF',
+            royal: '#2563EB',
+            crimson: '#BE185D',
+            emeraldAcc: '#059669',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFFFFF;
+      color: #0A1138;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    .saas-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 1px 3px rgba(10, 17, 56, 0.03), 0 6px 20px rgba(10, 17, 56, 0.025);
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: #F8FAFC;
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-navy">
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOP NAVBAR (STICKY, BERSIH, TINGGI 64PX)                           -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 h-16 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <!-- Kiri: Emblem Geometris & Judul Brand -->
+      <a href="#" class="group flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-navy/15 bg-ice transition group-hover:border-royal/40">
+          <svg class="h-5 w-5 text-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" fill="#FFFFFF" />
+            <polyline points="3 7 12 12 21 7" />
+            <line x1="12" y1="12" x2="12" y2="22" />
+            <circle cx="12" cy="7" r="1.5" fill="#2563EB" stroke="none" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-base font-extrabold tracking-tight text-navy">AutoPass</span>
+          <span class="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 sm:inline-block"></span>
+        </div>
+      </a>
+
+      <!-- Tengah: 3 Tautan Navigasi Section -->
+      <nav class="hidden items-center gap-8 md:flex" aria-label="Navigasi Halaman">
+        <a href="#simulator" class="text-sm font-semibold text-slate-700 transition hover:text-royal">Simulator</a>
+        <a href="#diagram" class="text-sm font-semibold text-slate-700 transition hover:text-royal">Diagram State</a>
+        <a href="#tabel" class="text-sm font-semibold text-slate-700 transition hover:text-royal">Tabel Transisi</a>
+      </nav>
+
+      <!-- Kanan: Tombol Outline Arsitektural "Uji Contoh" -->
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="cycleSamplePreset()"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-navy/25 bg-white px-3.5 py-2 text-xs font-bold text-navy transition hover:border-navy hover:bg-ice sm:text-sm"
+        >
+          <span>Uji Contoh</span>
+          <svg class="h-3.5 w-3.5 text-royal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. HERO SECTION (EDITORIAL B2B SAAS DENGAN AKSEN KISI ISOMETRIK)      -->
+  <!-- ===================================================================== -->
+  <section class="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-[#F2F9FF] to-[#F8FAFC]">
+    <!-- Motif Vektor Isometrik Abstrak Kiri (Hanya Tampil pada Layar XL agar Tidak Berdesakan) -->
+    <svg
+      class="pointer-events-none absolute -left-8 top-1/2 hidden h-64 w-64 -translate-y-1/2 opacity-90 xl:block"
+      viewBox="0 0 260 260"
+      fill="none"
+      aria-hidden="true"
+    >
+      <!-- Grid Lantai Isometrik Halus -->
+      <path d="M20 130 L110 78 L200 130 L110 182 Z" stroke="#CBD5E1" stroke-width="1" fill="#FFFFFF" fill-opacity="0.5" />
+      <path d="M50 130 L110 95 L170 130 L110 165 Z" stroke="#93C5FD" stroke-width="1" />
+      <!-- Kubus Keamanan Kiri -->
+      <g transform="translate(46, 68)">
+        <polygon points="36,0 72,21 36,42 0,21" fill="#FFFFFF" stroke="#0A1138" stroke-width="1.3" />
+        <polygon points="0,21 36,42 36,82 0,61" fill="#EFF6FF" stroke="#0A1138" stroke-width="1.3" />
+        <polygon points="36,42 72,21 72,61 36,82" fill="#2563EB" stroke="#0A1138" stroke-width="1.3" />
+      </g>
+      <!-- Token Aksen Crimson Kecil -->
+      <g transform="translate(126, 128)">
+        <polygon points="22,0 44,13 22,26 0,13" fill="#FCE7F3" stroke="#0A1138" stroke-width="1.2" />
+        <polygon points="0,13 22,26 22,50 0,37" fill="#BE185D" stroke="#0A1138" stroke-width="1.2" />
+        <polygon points="22,26 44,13 44,37 22,50" fill="#0A1138" stroke="#0A1138" stroke-width="1.2" />
+      </g>
+    </svg>
+
+    <!-- Motif Vektor Isometrik Abstrak Kanan (Hanya Tampil pada Layar XL) -->
+    <svg
+      class="pointer-events-none absolute -right-8 top-1/2 hidden h-64 w-64 -translate-y-1/2 opacity-90 xl:block"
+      viewBox="0 0 260 260"
+      fill="none"
+      aria-hidden="true"
+    >
+      <!-- Grid Lantai Isometrik Halus -->
+      <path d="M60 130 L150 78 L240 130 L150 182 Z" stroke="#CBD5E1" stroke-width="1" fill="#FFFFFF" fill-opacity="0.5" />
+      <line x1="92" y1="148" x2="176" y2="100" stroke="#2563EB" stroke-width="2" stroke-dasharray="4 3" />
+      <!-- Kubus Accept State Emerald -->
+      <g transform="translate(132, 66)">
+        <polygon points="36,0 72,21 36,42 0,21" fill="#ECFDF5" stroke="#0A1138" stroke-width="1.3" />
+        <polygon points="0,21 36,42 36,82 0,61" fill="#FFFFFF" stroke="#0A1138" stroke-width="1.3" />
+        <polygon points="36,42 72,21 72,61 36,82" fill="#059669" stroke="#0A1138" stroke-width="1.3" />
+        <polyline points="12,50 19,58 29,44" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <!-- Kubus Navy Sekunder -->
+      <g transform="translate(76, 126)">
+        <polygon points="22,0 44,13 22,26 0,13" fill="#DBEAFE" stroke="#0A1138" stroke-width="1.2" />
+        <polygon points="0,13 22,26 22,50 0,37" fill="#2563EB" stroke="#0A1138" stroke-width="1.2" />
+        <polygon points="22,26 44,13 44,37 22,50" fill="#0A1138" stroke="#0A1138" stroke-width="1.2" />
+      </g>
+    </svg>
+
+    <!-- Konten Tengah Hero -->
+    <div class="relative z-10 mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-16">
+      <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1 shadow-2xs">
+        <span class="h-1.5 w-1.5 rounded-full bg-royal"></span>
+        <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-slate-700">
+          SIMULASI PENGECEKAN PASSWORD MENGGUNAKAN DFA
+        </span>
+      </div>
+
+      <h1 class="text-3xl font-extrabold tracking-tight text-navy sm:text-5xl">
+        Valid dan Terukur.
+      </h1>
+
+      <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+        Mesin validasi kata sandi berbasis subset lattice yang memeriksa kelengkapan Huruf Besar, Huruf Kecil, Angka, dan Simbol secara akurat dalam urutan acak.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onclick="startSimulationScroll()"
+          class="rounded-lg bg-navy px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-slate-900 focus:outline-none focus:ring-3 focus:ring-royal/25"
+        >
+          Mulai Simulasi
+        </button>
+        <button
+          type="button"
+          onclick="resetInput()"
+          class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-navy transition hover:border-navy/40 hover:bg-slate-50"
+        >
+          Reset Input
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 3. WORKSPACE UTAMA (3 KARTU LAPANG DI DALAM max-w-6xl mx-auto)        -->
+  <!-- ===================================================================== -->
+  <main class="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+
+    <!-- =================================================================== -->
+    <!-- KARTU 1 — INPUT & PITA PEMBACAAN KARAKTER (#simulator)              -->
+    <!-- =================================================================== -->
+    <section id="simulator" class="saas-card scroll-mt-24 rounded-2xl p-6 sm:p-8">
+      <!-- Baris Atas: Judul Kartu & Pil Status Utama -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
+        <div>
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-royal"></span>
+          <h2 class="text-xl font-extrabold tracking-tight text-navy">Input &amp; Pita Pembacaan Karakter</h2>
+        </div>
+
+        <div
+          id="liveStatusPill"
+          class="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-4 py-1.5 font-mono text-xs font-bold tracking-wide text-emerald-800"
+        >
+          <span id="liveStatusDot" class="h-2 w-2 rounded-full bg-emerald-600"></span>
+          <span id="liveStatusText">DITERIMA • q15</span>
+        </div>
+      </div>
+
+      <!-- Input Password Besar Monospace -->
+      <div class="mt-6">
+        <div class="mb-2 flex items-center justify-between">
+          <label for="passwordInput" class="text-xs font-bold uppercase tracking-wide text-slate-600">
+            String Kata Sandi Uji
+          </label>
+          <span id="charLengthInfo" class="font-mono text-xs font-medium text-slate-500">8 karakter</span>
+        </div>
+
+        <div class="relative flex items-center">
+          <input
+            id="passwordInput"
+            type="text"
+            value="p@ssW0rd"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Ketik kata sandi (contoh: p@ssW0rd)..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/60 py-3.5 pl-4 pr-28 font-mono text-lg font-semibold text-navy outline-none transition placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-royal focus:bg-white focus:ring-4 focus:ring-royal/10"
+          />
+          <div class="absolute right-2.5 flex items-center gap-1.5">
+            <button
+              type="button"
+              onclick="toggleVisibility()"
+              title="Tampilkan atau sembunyikan karakter"
+              class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-200/70 hover:text-navy"
+            >
+              <svg id="eyeShow" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg id="eyeHide" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                <line x1="2" x2="22" y1="2" y2="22" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onclick="resetInput()"
+              title="Bersihkan input"
+              class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-crimson"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Baris Status 4 Unsur Wajib -->
+      <div class="mt-6">
+        <div class="mb-2.5 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-600">Kelengkapan 4 Kelas Karakter</span>
+          <span id="reqProgressText" class="font-mono text-xs font-bold text-emerald-700">4 / 4 Terpenuhi</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div id="reqCard-U" class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 transition">
+            <div>
+              <div class="text-xs font-bold text-navy">U • Huruf Besar</div>
+              <div class="font-mono text-[11px] text-slate-500">A–Z (Bit 1)</div>
+            </div>
+            <span id="reqIcon-U" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>
+            </span>
+          </div>
+
+          <div id="reqCard-L" class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 transition">
+            <div>
+              <div class="text-xs font-bold text-navy">L • Huruf Kecil</div>
+              <div class="font-mono text-[11px] text-slate-500">a–z (Bit 2)</div>
+            </div>
+            <span id="reqIcon-L" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>
+            </span>
+          </div>
+
+          <div id="reqCard-D" class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 transition">
+            <div>
+              <div class="text-xs font-bold text-navy">D • Angka</div>
+              <div class="font-mono text-[11px] text-slate-500">0–9 (Bit 4)</div>
+            </div>
+            <span id="reqIcon-D" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>
+            </span>
+          </div>
+
+          <div id="reqCard-S" class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 transition">
+            <div>
+              <div class="text-xs font-bold text-navy">S • Simbol</div>
+              <div class="font-mono text-[11px] text-slate-500">ASCII 33–126 (Bit 8)</div>
+            </div>
+            <span id="reqIcon-S" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12" /></svg>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Baris Kontrol Cepat: Preset Chips & Injeksi Simbol -->
+      <div class="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 lg:flex-row lg:items-center">
+        <!-- Preset Chips -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mr-1 text-xs font-bold text-slate-600">Preset:</span>
+          <button type="button" onclick="applyPreset('p@ssW0rd')" class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
+            p@ssW0rd
+          </button>
+          <button type="button" onclick="applyPreset('9!aZ')" class="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50">
+            9!aZ
+          </button>
+          <button type="button" onclick="applyPreset('abc123')" class="rounded-lg border border-amber-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-amber-800 transition hover:bg-amber-50">
+            abc123
+          </button>
+          <button type="button" onclick="applyPreset('Pass 1!')" class="rounded-lg border border-rose-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-crimson transition hover:bg-rose-50">
+            Pass 1!
+          </button>
+        </div>
+
+        <!-- Character Injector Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="mr-1 text-xs font-bold text-slate-600">Sisipkan:</span>
+          <button type="button" onclick="appendSymbol('U')" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-navy transition hover:border-royal hover:bg-ice hover:text-royal">+U</button>
+          <button type="button" onclick="appendSymbol('L')" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-navy transition hover:border-royal hover:bg-ice hover:text-royal">+L</button>
+          <button type="button" onclick="appendSymbol('D')" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-navy transition hover:border-royal hover:bg-ice hover:text-royal">+D</button>
+          <button type="button" onclick="appendSymbol('S')" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-navy transition hover:border-royal hover:bg-ice hover:text-royal">+S</button>
+          <button type="button" onclick="appendSymbol('X')" class="rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1 font-mono text-xs font-bold text-crimson transition hover:bg-rose-100">+X</button>
+        </div>
+      </div>
+
+      <!-- Pita Pembacaan Karakter (Interactive Character Tape) -->
+      <div class="mt-6">
+        <div class="mb-2.5 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-600">Pita Pembacaan Karakter (Character Tape)</span>
+          <span class="text-xs text-slate-500">Klik token untuk melompat ke langkah tersebut</span>
+        </div>
+
+        <div id="characterTape" class="thin-scroll flex items-stretch gap-2.5 overflow-x-auto pb-2">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+
+        <div id="tapeSummaryBanner" class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-medium text-emerald-900">
+          Diterima pada state akhir q15 — Seluruh 4 kelas karakter terpenuhi.
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- KARTU 2 — DIAGRAM STATE DFA INTERAKTIF (#diagram)                   -->
+    <!-- =================================================================== -->
+    <section id="diagram" class="saas-card scroll-mt-24 overflow-hidden rounded-2xl">
+      <!-- Header Kartu Diagram -->
+      <div class="border-b border-slate-200/80 bg-slate-50/70 px-6 py-5 sm:px-8">
+        <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          <div>
+            <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-royal"></span>
+            <h2 class="text-xl font-extrabold tracking-tight text-navy">Diagram State DFA Interaktif</h2>
+          </div>
+
+          <!-- Legenda Warna Ringkas -->
+          <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full border border-navy bg-white"></span> Start (q0)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-royal"></span> Aktif
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-emeraldAcc"></span> Final (q15)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-crimson"></span> Trap (q_trap)
+            </span>
+          </div>
+        </div>
+
+        <!-- Baris Kontrol Playback & 2-Mode View Switcher -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4">
+          <!-- Step Playback Controls: Awal, Mundur, Play/Pause, Maju, Akhir -->
+          <div class="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              id="btnFirst"
+              onclick="goFirst()"
+              class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-35"
+            >
+              Awal
+            </button>
+            <button
+              type="button"
+              id="btnPrev"
+              onclick="goPrev()"
+              class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-35"
+            >
+              Mundur
+            </button>
+            <button
+              type="button"
+              id="btnPlay"
+              onclick="togglePlayback()"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-slate-900"
+            >
+              <svg id="playGlyph" class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              <svg id="pauseGlyph" class="hidden h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+              <span id="playText">Play</span>
+            </button>
+            <button
+              type="button"
+              id="btnNext"
+              onclick="goNext()"
+              class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-35"
+            >
+              Maju
+            </button>
+            <button
+              type="button"
+              id="btnLast"
+              onclick="goLast()"
+              class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-35"
+            >
+              Akhir
+            </button>
+            <span id="stepBadge" class="ml-1 border-l border-slate-200 px-2.5 font-mono text-xs font-bold text-royal">
+              8 / 8
+            </span>
+          </div>
+
+          <!-- 2-Mode View Switcher -->
+          <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <button
+              type="button"
+              id="modeFocusedBtn"
+              onclick="switchDiagramMode('focused')"
+              class="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-navy shadow-2xs transition"
+            >
+              Jalur Eksekusi (Fokus)
+            </button>
+            <button
+              type="button"
+              id="modeFullBtn"
+              onclick="switchDiagramMode('full')"
+              class="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-navy"
+            >
+              Peta Lengkap (17 State)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kanvas SVG Dinamis -->
+      <div class="thin-scroll flex items-center justify-center overflow-x-auto bg-white px-4 py-6 sm:px-8">
+        <svg
+          id="dfaDiagramSvg"
+          class="h-auto w-full select-none"
+          role="img"
+          aria-label="Visualisasi State DFA"
+        ></svg>
+      </div>
+
+      <!-- Bar Inspektor Node State -->
+      <div class="border-t border-slate-200/80 bg-[#F2F9FF]/70 px-6 py-4 sm:px-8">
+        <div id="stateInspectorBar" class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+          <!-- Diisi otomatis oleh JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- KARTU 3 — TABEL TRANSISI BERDASARKAN KARAKTER INPUT (#tabel)        -->
+    <!-- =================================================================== -->
+    <section id="tabel" class="saas-card scroll-mt-24 overflow-hidden rounded-2xl">
+      <!-- Header Kartu Tabel & 2-Tab Switcher -->
+      <div class="flex flex-col justify-between gap-4 border-b border-slate-200/80 bg-slate-50/70 px-6 py-5 sm:px-8 lg:flex-row lg:items-center">
+        <div>
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-royal"></span>
+          <h2 class="text-xl font-extrabold tracking-tight text-navy">Tabel Transisi Berdasarkan Karakter Input</h2>
+          <p class="mt-0.5 text-xs text-slate-500">
+            Dibentuk secara otomatis dari setiap karakter yang diketikkan. Klik baris untuk melompat ke langkah simulasi.
+          </p>
+        </div>
+
+        <!-- 2-Tab Switcher -->
+        <div class="inline-flex self-start rounded-xl border border-slate-200 bg-slate-100 p-1 lg:self-auto">
+          <button
+            type="button"
+            id="tabTraceBtn"
+            onclick="switchTableTab('trace')"
+            class="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-navy shadow-2xs transition"
+          >
+            Jejak Transisi Per Karakter
+          </button>
+          <button
+            type="button"
+            id="tabMatrixBtn"
+            onclick="switchTableTab('matrix')"
+            class="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-navy"
+          >
+            Matriks Karakter Unik
+          </button>
+        </div>
+      </div>
+
+      <!-- Kontainer Isi Tabel -->
+      <div id="transitionTableHost" class="thin-scroll overflow-x-auto">
+        <!-- Diisi otomatis oleh JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER RINGKAS                                                        -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200/80 bg-slate-50/50 py-6">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-slate-500 sm:px-6 lg:px-8">
+      <span class="font-bold text-navy">AutoPass — Simulator DFA Validasi Password</span>
+      <span class="font-mono"></span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- ENGINE DFA 17-STATE & RENDERER INTERAKTIF                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. DEFINISI FORMAL 17 STATE DFA (BITMASK: U=1, L=2, D=4, S=8)
+    // =========================================================================
+    const STATES = [
+      { id: 'q0',     mask: 0,  subset: '∅',       elements: [] },
+      { id: 'q1',     mask: 1,  subset: '{U}',     elements: ['U'] },
+      { id: 'q2',     mask: 2,  subset: '{L}',     elements: ['L'] },
+      { id: 'q3',     mask: 3,  subset: '{U,L}',   elements: ['U', 'L'] },
+      { id: 'q4',     mask: 4,  subset: '{D}',     elements: ['D'] },
+      { id: 'q5',     mask: 5,  subset: '{U,D}',   elements: ['U', 'D'] },
+      { id: 'q6',     mask: 6,  subset: '{L,D}',   elements: ['L', 'D'] },
+      { id: 'q7',     mask: 7,  subset: '{U,L,D}', elements: ['U', 'L', 'D'] },
+      { id: 'q8',     mask: 8,  subset: '{S}',     elements: ['S'] },
+      { id: 'q9',     mask: 9,  subset: '{U,S}',   elements: ['U', 'S'] },
+      { id: 'q10',    mask: 10, subset: '{L,S}',   elements: ['L', 'S'] },
+      { id: 'q11',    mask: 11, subset: '{U,L,S}', elements: ['U', 'L', 'S'] },
+      { id: 'q12',    mask: 12, subset: '{D,S}',   elements: ['D', 'S'] },
+      { id: 'q13',    mask: 13, subset: '{U,D,S}', elements: ['U', 'D', 'S'] },
+      { id: 'q14',    mask: 14, subset: '{L,D,S}', elements: ['L', 'D', 'S'] },
+      { id: 'q15',    mask: 15, subset: '{U,L,D,S}', elements: ['U', 'L', 'D', 'S'] },
+      { id: 'q_trap', mask: -1, subset: 'TRAP',    elements: [] },
+    ];
+
+    const STATE_BY_ID = Object.fromEntries(STATES.map((s) => [s.id, s]));
+    const STATE_BY_MASK = Object.fromEntries(STATES.filter((s) => s.mask >= 0).map((s) => [s.mask, s]));
+
+    const BIT = { U: 1, L: 2, D: 4, S: 8 };
+    const REQ_CLASSES = ['U', 'L', 'D', 'S'];
+    const INJECT_SAMPLE = { U: 'A', L: 'a', D: '7', S: '@', X: ' ' };
+    const QUICK_SAMPLES = ['p@ssW0rd', '9!aZ', 'abc123', 'Pass 1!'];
+
+    const CLASS_META = {
+      U: { label: 'Huruf Besar', pill: 'border-blue-200 bg-blue-50 text-royal' },
+      L: { label: 'Huruf Kecil', pill: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+      D: { label: 'Angka',       pill: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
+      S: { label: 'Simbol',      pill: 'border-violet-200 bg-violet-50 text-violet-700' },
+      X: { label: 'Ilegal',      pill: 'border-rose-200 bg-rose-50 text-crimson' },
+    };
+
+    // Klasifikasi 1 karakter ke dalam alfabet Σ = {U, L, D, S, X}
+    function classifyChar(ch) {
+      const code = ch.charCodeAt(0);
+      if (code >= 65 && code <= 90) return 'U';
+      if (code >= 97 && code <= 122) return 'L';
+      if (code >= 48 && code <= 57) return 'D';
+      if (code >= 33 && code <= 126) return 'S';
+      return 'X';
+    }
+
+    // Fungsi transisi deterministik δ(stateId, symbol)
+    function delta(stateId, sym) {
+      if (stateId === 'q_trap' || sym === 'X') return 'q_trap';
+      const st = STATE_BY_ID[stateId];
+      const nextMask = st.mask | BIT[sym];
+      return STATE_BY_MASK[nextMask].id;
+    }
+
+    // Jalankan evaluasi DFA dari awal hingga stepLimit
+    function evaluateDFA(inputStr, stepLimit = null) {
+      const limit = stepLimit === null ? inputStr.length : Math.max(0, Math.min(stepLimit, inputStr.length));
+      const allSteps = [];
+      let current = 'q0';
+
+      for (let i = 0; i < inputStr.length; i++) {
+        const ch = inputStr[i];
+        const sym = classifyChar(ch);
+        const next = delta(current, sym);
+        const isSelfLoop = current === next;
+
+        let kind = 'Transisi Maju';
+        let detail = `Menambah ${CLASS_META[sym].label} (${sym})`;
+
+        if (current === 'q_trap') {
+          kind = 'Self-Loop (Trap)';
+          detail = 'Tetap di Trap State (input sudah ditolak)';
+        } else if (next === 'q_trap') {
+          kind = 'Masuk Trap';
+          detail = 'Karakter ilegal — Masuk Trap';
+        } else if (isSelfLoop) {
+          kind = 'Self-Loop';
+          detail = `Self-loop (${CLASS_META[sym].label} sudah terpenuhi)`;
+        } else if (next === 'q15') {
+          kind = 'Diterima';
+          detail = `Menambah ${CLASS_META[sym].label} (${sym}) — Keempat unsur lengkap, Diterima`;
+        }
+
+        allSteps.push({
+          index: i + 1,
+          char: ch,
+          sym,
+          from: current,
+          to: next,
+          isSelfLoop,
+          kind,
+          detail,
+        });
+        current = next;
+      }
+
+      const executedSteps = allSteps.slice(0, limit);
+      let activeStateId = 'q0';
+      let stateBeforeTrap = null;
+      let trapChar = null;
+
+      executedSteps.forEach((st) => {
+        if (activeStateId !== 'q_trap' && st.to === 'q_trap') {
+          stateBeforeTrap = activeStateId;
+          trapChar = st.char;
+        }
+        activeStateId = st.to;
+      });
+
+      const activeState = STATE_BY_ID[activeStateId];
+      const lastStep = executedSteps.length > 0 ? executedSteps[executedSteps.length - 1] : null;
+
+      let verdict = 'INCOMPLETE';
+      if (activeStateId === 'q15') verdict = 'ACCEPTED';
+      else if (activeStateId === 'q_trap') verdict = 'TRAP';
+
+      const missingClasses = [];
+      if (activeStateId !== 'q_trap') {
+        REQ_CLASSES.forEach((cls) => {
+          if (!(activeState.mask & BIT[cls])) {
+            missingClasses.push(`${cls} (${CLASS_META[cls].label})`);
+          }
+        });
+      }
+
+      return {
+        inputStr,
+        limit,
+        allSteps,
+        executedSteps,
+        lastStep,
+        activeStateId,
+        activeState,
+        verdict,
+        missingClasses,
+        stateBeforeTrap,
+        trapChar,
+      };
+    }
+
+    // =========================================================================
+    // 2. STATE APLIKASI & HELPER SVG
+    // =========================================================================
+    const state = {
+      diagramMode: 'focused', // 'focused' | 'full'
+      tableTab: 'trace',      // 'trace' | 'matrix'
+      stepCursor: null,       // null = mengikuti akhir input
+      inspectedStateId: null, // null = otomatis mengikuti activeStateId
+      showText: true,
+      isPlaying: false,
+      timerId: null,
+      sampleIdx: 0,
+      result: evaluateDFA('p@ssW0rd'),
+    };
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[m]));
+    }
+
+    function formatGlyph(ch) {
+      if (ch === ' ') return '␣';
+      if (ch === '\t') return '⇥';
+      if (ch === '\n') return '↵';
+      return ch;
+    }
+
+    function buildSvgDefs() {
+      const defs = createSvgEl('defs');
+      const markers = [
+        { id: 'arr-muted',   color: '#CBD5E1', size: 5.5 },
+        { id: 'arr-royal',   color: '#2563EB', size: 6 },
+        { id: 'arr-navy',    color: '#0A1138', size: 6.5 },
+        { id: 'arr-emerald', color: '#059669', size: 6.5 },
+        { id: 'arr-crimson', color: '#BE185D', size: 6.5 },
+      ];
+      markers.forEach((m) => {
+        const marker = createSvgEl('marker', {
+          id: m.id,
+          viewBox: '0 0 10 10',
+          refX: '8.5',
+          refY: '5',
+          markerWidth: m.size,
+          markerHeight: m.size,
+          orient: 'auto',
+        });
+        marker.appendChild(createSvgEl('path', {
+          d: 'M 0 1.5 L 10 5 L 0 8.5 z',
+          fill: m.color,
+        }));
+        defs.appendChild(marker);
+      });
+
+      const shadows = [
+        { id: 'glow-royal',   color: '#2563EB', op: '0.32' },
+        { id: 'glow-emerald', color: '#059669', op: '0.35' },
+        { id: 'glow-crimson', color: '#BE185D', op: '0.35' },
+      ];
+      shadows.forEach((s) => {
+        const f = createSvgEl('filter', { id: s.id, x: '-30%', y: '-30%', width: '160%', height: '160%' });
+        f.appendChild(createSvgEl('feDropShadow', {
+          dx: '0',
+          dy: '2',
+          stdDeviation: '4',
+          'flood-color': s.color,
+          'flood-opacity': s.op,
+        }));
+        defs.appendChild(f);
+      });
+
+      return defs;
+    }
+
+    function drawPillLabel(parent, x, y, text, bg, border, fg) {
+      const g = createSvgEl('g', { 'pointer-events': 'none' });
+      const w = Math.max(26, text.length * 6.8 + 12);
+      const h = 20;
+      g.appendChild(createSvgEl('rect', {
+        x: x - w / 2,
+        y: y - h / 2,
+        width: w,
+        height: h,
+        rx: 10,
+        fill: bg,
+        stroke: border,
+        'stroke-width': 1.2,
+      }));
+      const t = createSvgEl('text', {
+        x,
+        y: y + 3.8,
+        'text-anchor': 'middle',
+        'font-family': 'JetBrains Mono, monospace',
+        'font-size': '10.5',
+        'font-weight': '700',
+        fill: fg,
+      });
+      t.textContent = text;
+      g.appendChild(t);
+      parent.appendChild(g);
+    }
+
+    // =========================================================================
+    // 3. RENDERER DIAGRAM SVG — MODE A: JALUR EKSEKUSI (FOKUS)
+    // =========================================================================
+    function renderFocusedDiagram(svg, res) {
+      // Kumpulkan urutan state unik yang dilewati & kelompokkan transisi per pasangan (from -> to)
+      const chainStates = ['q0'];
+      const edgeGroupMap = new Map(); // "from->to" => { from, to, tokens: ["'p':L", ...] }
+      const selfLoopsByState = new Map(); // stateId => ["'s':L", ...]
+
+      res.executedSteps.forEach((st) => {
+        const tokenLabel = `'${formatGlyph(st.char)}':${st.sym}`;
+        if (st.isSelfLoop) {
+          if (!selfLoopsByState.has(st.to)) selfLoopsByState.set(st.to, []);
+          selfLoopsByState.get(st.to).push(tokenLabel);
+        } else {
+          const key = `${st.from}->${st.to}`;
+          if (!edgeGroupMap.has(key)) {
+            edgeGroupMap.set(key, { from: st.from, to: st.to, tokens: [] });
+          }
+          edgeGroupMap.get(key).tokens.push(tokenLabel);
+          if (!chainStates.includes(st.to)) {
+            chainStates.push(st.to);
+          }
+        }
+      });
+
+      // Tentukan transisi keluar langsung (next-step preview) dari state aktif
+      const nextPreviews = [];
+      const activeId = res.activeStateId;
+      if (activeId !== 'q_trap' && activeId !== 'q15') {
+        const activeObj = STATE_BY_ID[activeId];
+        REQ_CLASSES.forEach((cls) => {
+          if (!(activeObj.mask & BIT[cls])) {
+            const targetId = delta(activeId, cls);
+            nextPreviews.push({ from: activeId, to: targetId, cls });
+          }
+        });
+      }
+
+      const hasPreviews = nextPreviews.length > 0;
+      const colSpacing = 178;
+      const startX = 115;
+      const mainY = 175;
+      const previewColIndex = chainStates.length;
+      const totalCols = chainStates.length + (hasPreviews ? 1 : 0);
+      const vbWidth = Math.max(760, startX + (totalCols - 1) * colSpacing + 145);
+      const vbHeight = 355;
+
+      svg.setAttribute('viewBox', `0 0 ${vbWidth} ${vbHeight}`);
+      svg.style.minWidth = `${Math.min(vbWidth, 680)}px`;
+      svg.innerHTML = '';
+      svg.appendChild(buildSvgDefs());
+
+      const edgeLayer = createSvgEl('g');
+      const nodeLayer = createSvgEl('g');
+      const badgeLayer = createSvgEl('g');
+      svg.appendChild(edgeLayer);
+      svg.appendChild(nodeLayer);
+      svg.appendChild(badgeLayer);
+
+      // Posisi koordinat setiap node pada rantai fokus
+      const posMap = {};
+      chainStates.forEach((id, idx) => {
+        posMap[id] = { x: startX + idx * colSpacing, y: mainY };
+      });
+
+      if (hasPreviews) {
+        const px = startX + previewColIndex * colSpacing;
+        const span = 62;
+        const startPy = mainY - ((nextPreviews.length - 1) * span) / 2;
+        nextPreviews.forEach((p, idx) => {
+          posMap[p.to] = { x: px, y: startPy + idx * span, isPreview: true };
+        });
+      }
+
+      // Panah Start -> q0
+      const q0Pos = posMap.q0;
+      edgeLayer.appendChild(createSvgEl('line', {
+        x1: 28,
+        y1: q0Pos.y,
+        x2: q0Pos.x - 32,
+        y2: q0Pos.y,
+        stroke: '#0A1138',
+        'stroke-width': 2,
+        'marker-end': 'url(#arr-navy)',
+      }));
+      const startTxt = createSvgEl('text', {
+        x: 52,
+        y: q0Pos.y - 10,
+        'text-anchor': 'middle',
+        'font-size': '11',
+        'font-weight': '700',
+        fill: '#0A1138',
+      });
+      startTxt.textContent = 'Start';
+      badgeLayer.appendChild(startTxt);
+
+      // Gambar transisi keluar langsung (preview langkah berikutnya, garis putus-putus halus)
+      if (hasPreviews) {
+        const headerPreview = createSvgEl('text', {
+          x: startX + previewColIndex * colSpacing,
+          y: 26,
+          'text-anchor': 'middle',
+          'font-size': '10.5',
+          'font-weight': '700',
+          fill: '#64748B',
+        });
+        headerPreview.textContent = 'Kandidat Langkah Berikutnya';
+        badgeLayer.appendChild(headerPreview);
+
+        nextPreviews.forEach((p) => {
+          const a = posMap[p.from];
+          const b = posMap[p.to];
+          const rA = p.from === 'q15' ? 30 : 25;
+          const rB = (p.to === 'q15' ? 27 : 22) + 4;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const x1 = a.x + (dx / d) * rA;
+          const y1 = a.y + (dy / d) * rA;
+          const x2 = b.x - (dx / d) * rB;
+          const y2 = b.y - (dy / d) * rB;
+
+          edgeLayer.appendChild(createSvgEl('line', {
+            x1,
+            y1,
+            x2,
+            y2,
+            stroke: '#CBD5E1',
+            'stroke-width': 1.5,
+            'stroke-dasharray': '4 3',
+            'marker-end': 'url(#arr-muted)',
+          }));
+
+          drawPillLabel(
+            badgeLayer,
+            x1 + (x2 - x1) * 0.56,
+            y1 + (y2 - y1) * 0.56,
+            `+${p.cls}`,
+            '#F8FAFC',
+            '#CBD5E1',
+            '#64748B'
+          );
+        });
+      }
+
+      // Gambar transisi maju yang dieksekusi
+      edgeGroupMap.forEach((edge) => {
+        const a = posMap[edge.from];
+        const b = posMap[edge.to];
+        const isLastMove =
+          res.lastStep &&
+          !res.lastStep.isSelfLoop &&
+          res.lastStep.from === edge.from &&
+          res.lastStep.to === edge.to;
+
+        const isTrapTarget = edge.to === 'q_trap';
+        const isAcceptTarget = edge.to === 'q15';
+
+        const rA = edge.from === 'q15' ? 30 : 25;
+        const rB = (edge.to === 'q15' ? 30 : 25) + 5;
+
+        let strokeCol = '#2563EB';
+        let marker = 'url(#arr-royal)';
+        let pillBg = '#EFF6FF';
+        let pillBorder = '#93C5FD';
+        let pillFg = '#1D4ED8';
+
+        if (isTrapTarget) {
+          strokeCol = '#BE185D';
+          marker = 'url(#arr-crimson)';
+          pillBg = '#FFF1F2';
+          pillBorder = '#FDA4AF';
+          pillFg = '#BE185D';
+        } else if (isAcceptTarget && isLastMove) {
+          strokeCol = '#059669';
+          marker = 'url(#arr-emerald)';
+          pillBg = '#ECFDF5';
+          pillBorder = '#6EE7B7';
+          pillFg = '#047857';
+        } else if (isLastMove) {
+          strokeCol = '#0A1138';
+          marker = 'url(#arr-navy)';
+          pillBg = '#EFF6FF';
+          pillBorder = '#2563EB';
+          pillFg = '#0A1138';
+        }
+
+        edgeLayer.appendChild(createSvgEl('line', {
+          x1: a.x + rA,
+          y1: a.y,
+          x2: b.x - rB,
+          y2: b.y,
+          stroke: strokeCol,
+          'stroke-width': isLastMove ? 2.8 : 2.2,
+          'marker-end': marker,
+        }));
+
+        const labelStr = edge.tokens.join(', ');
+        drawPillLabel(badgeLayer, (a.x + b.x) / 2, a.y - 16, labelStr, pillBg, pillBorder, pillFg);
+      });
+
+      // Gambar busur Self-Loop di atas state yang mengalaminya
+      selfLoopsByState.forEach((tokens, stId) => {
+        const pos = posMap[stId];
+        if (!pos) return;
+        const topR = stId === 'q15' ? 30 : 25;
+        const isLastSelf = res.lastStep && res.lastStep.isSelfLoop && res.lastStep.to === stId;
+        const isTrap = stId === 'q_trap';
+        const isAcc = stId === 'q15';
+
+        const strokeCol = isTrap ? '#BE185D' : isAcc ? '#059669' : isLastSelf ? '#0A1138' : '#2563EB';
+        const marker = isTrap ? 'url(#arr-crimson)' : isAcc ? 'url(#arr-emerald)' : isLastSelf ? 'url(#arr-navy)' : 'url(#arr-royal)';
+
+        const pathD = `M ${pos.x - 12} ${pos.y - topR + 2} C ${pos.x - 26} ${pos.y - topR - 42}, ${pos.x + 26} ${pos.y - topR - 42}, ${pos.x + 12} ${pos.y - topR - 2}`;
+        edgeLayer.appendChild(createSvgEl('path', {
+          d: pathD,
+          fill: 'none',
+          stroke: strokeCol,
+          'stroke-width': isLastSelf ? 2.4 : 1.9,
+          'marker-end': marker,
+        }));
+
+        const pillLabel = `↺ ${tokens.join(', ')}`;
+        drawPillLabel(
+          badgeLayer,
+          pos.x,
+          pos.y - topR - 36,
+          pillLabel,
+          isTrap ? '#FFF1F2' : isAcc ? '#ECFDF5' : '#EFF6FF',
+          isTrap ? '#FDA4AF' : isAcc ? '#6EE7B7' : '#93C5FD',
+          strokeCol
+        );
+      });
+
+      // Gambar Node pada Rantai Eksekusi & Node Kandidat Langkah Berikutnya
+      Object.entries(posMap).forEach(([id, pos]) => {
+        const stObj = STATE_BY_ID[id];
+        const isPreview = Boolean(pos.isPreview);
+        const isActive = !isPreview && res.activeStateId === id;
+        const isInspected = (state.inspectedStateId || res.activeStateId) === id;
+        const r = isPreview ? 21 : 25;
+
+        const g = createSvgEl('g', { class: 'svg-node' });
+        g.addEventListener('click', () => {
+          state.inspectedStateId = id;
+          renderAll();
+        });
+
+        let fill = '#FFFFFF';
+        let stroke = '#2563EB';
+        let strokeW = 2;
+        let idColor = '#0A1138';
+        let subColor = '#2563EB';
+        let filterAttr = null;
+
+        if (isPreview) {
+          fill = '#F8FAFC';
+          stroke = isInspected ? '#0A1138' : '#CBD5E1';
+          strokeW = isInspected ? 2 : 1.5;
+          idColor = '#475569';
+          subColor = '#64748B';
+        } else if (id === 'q_trap') {
+          fill = '#BE185D';
+          stroke = '#831843';
+          strokeW = 2.4;
+          idColor = '#FFFFFF';
+          subColor = '#FCE7F3';
+          filterAttr = 'url(#glow-crimson)';
+        } else if (isActive && id === 'q15') {
+          fill = '#059669';
+          stroke = '#047857';
+          strokeW = 2.4;
+          idColor = '#FFFFFF';
+          subColor = '#D1FAE5';
+          filterAttr = 'url(#glow-emerald)';
+        } else if (isActive) {
+          fill = '#2563EB';
+          stroke = '#0A1138';
+          strokeW = 2.4;
+          idColor = '#FFFFFF';
+          subColor = '#DBEAFE';
+          filterAttr = 'url(#glow-royal)';
+        } else {
+          fill = '#F2F9FF';
+          stroke = isInspected ? '#0A1138' : '#2563EB';
+          strokeW = isInspected ? 2.4 : 2;
+          idColor = '#0A1138';
+          subColor = '#2563EB';
+        }
+
+        if (id === 'q15') {
+          const outer = createSvgEl('circle', {
+            cx: pos.x,
+            cy: pos.y,
+            r: r + 5,
+            fill: isActive ? '#ECFDF5' : '#FFFFFF',
+            stroke: isActive ? '#059669' : stroke,
+            'stroke-width': 1.8,
+          });
+          if (filterAttr) outer.setAttribute('filter', filterAttr);
+          g.appendChild(outer);
+        }
+
+        const circleAttrs = {
+          cx: pos.x,
+          cy: pos.y,
+          r,
+          fill,
+          stroke,
+          'stroke-width': strokeW,
+        };
+        if (id === 'q_trap') circleAttrs['stroke-dasharray'] = '4 3';
+        if (filterAttr && id !== 'q15') circleAttrs.filter = filterAttr;
+        g.appendChild(createSvgEl('circle', circleAttrs));
+
+        const tId = createSvgEl('text', {
+          x: pos.x,
+          y: pos.y - 2,
+          'text-anchor': 'middle',
+          'font-family': 'JetBrains Mono, monospace',
+          'font-size': isPreview ? '10.5' : '11.5',
+          'font-weight': '700',
+          fill: idColor,
+        });
+        tId.textContent = id;
+        g.appendChild(tId);
+
+        const tSub = createSvgEl('text', {
+          x: pos.x,
+          y: pos.y + 11,
+          'text-anchor': 'middle',
+          'font-family': 'JetBrains Mono, monospace',
+          'font-size': isPreview ? '8.5' : '9',
+          'font-weight': '600',
+          fill: subColor,
+        });
+        tSub.textContent = stObj.subset;
+        g.appendChild(tSub);
+
+        // Label kecil di bawah node aktif
+        if (isActive) {
+          const badgeY = pos.y + (id === 'q15' ? 44 : 40);
+          const tag = id === 'q15' ? 'FINAL • DITERIMA' : id === 'q_trap' ? 'TRAP • DITOLAK' : 'STATE AKTIF';
+          const tagCol = id === 'q15' ? '#059669' : id === 'q_trap' ? '#BE185D' : '#2563EB';
+          const tagTxt = createSvgEl('text', {
+            x: pos.x,
+            y: badgeY,
+            'text-anchor': 'middle',
+            'font-family': 'JetBrains Mono, monospace',
+            'font-size': '9.5',
+            'font-weight': '700',
+            fill: tagCol,
+          });
+          tagTxt.textContent = tag;
+          g.appendChild(tagTxt);
+        }
+
+        nodeLayer.appendChild(g);
+      });
+    }
+
+    // =========================================================================
+    // 4. RENDERER DIAGRAM SVG — MODE B: PETA LENGKAP (17 STATE)
+    // =========================================================================
+    const LATTICE_POS = {
+      q0:     { x: 96,  y: 215 },
+      q1:     { x: 252, y: 78  },
+      q2:     { x: 252, y: 169 },
+      q4:     { x: 252, y: 260 },
+      q8:     { x: 252, y: 351 },
+      q3:     { x: 430, y: 54  },
+      q5:     { x: 430, y: 118 },
+      q9:     { x: 430, y: 182 },
+      q6:     { x: 430, y: 246 },
+      q10:    { x: 430, y: 310 },
+      q12:    { x: 430, y: 374 },
+      q7:     { x: 608, y: 78  },
+      q11:    { x: 608, y: 169 },
+      q13:    { x: 608, y: 260 },
+      q14:    { x: 608, y: 351 },
+      q15:    { x: 764, y: 215 },
+      q_trap: { x: 430, y: 458 },
+    };
+
+    const ALL_LATTICE_EDGES = [];
+    STATES.forEach((st) => {
+      if (st.mask >= 0 && st.mask < 15) {
+        REQ_CLASSES.forEach((cls) => {
+          const toId = delta(st.id, cls);
+          if (toId !== st.id) {
+            ALL_LATTICE_EDGES.push({ from: st.id, to: toId, cls });
+          }
+        });
+      }
+    });
+
+    function latticeEdgePts(fromId, toId) {
+      const a = LATTICE_POS[fromId];
+      const b = LATTICE_POS[toId];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const r1 = fromId === 'q15' ? 26 : 21;
+      const r2 = (toId === 'q15' ? 26 : 21) + 4;
+      return {
+        x1: a.x + (dx / d) * r1,
+        y1: a.y + (dy / d) * r1,
+        x2: b.x - (dx / d) * r2,
+        y2: b.y - (dy / d) * r2,
+        mx: (a.x + b.x) / 2,
+        my: (a.y + b.y) / 2,
+      };
+    }
+
+    function renderFullLatticeDiagram(svg, res) {
+      svg.setAttribute('viewBox', '0 0 860 505');
+      svg.style.minWidth = '680px';
+      svg.innerHTML = '';
+      svg.appendChild(buildSvgDefs());
+
+      const baseLayer = createSvgEl('g');
+      const activeLayer = createSvgEl('g');
+      const nodeLayer = createSvgEl('g');
+      const badgeLayer = createSvgEl('g');
+      svg.appendChild(baseLayer);
+      svg.appendChild(activeLayer);
+      svg.appendChild(nodeLayer);
+      svg.appendChild(badgeLayer);
+
+      // Header Kolom Level
+      [
+        { x: 96,  t: 'Level 0 (Start)' },
+        { x: 252, t: 'Level 1 (1 Unsur)' },
+        { x: 430, t: 'Level 2 (2 Unsur)' },
+        { x: 608, t: 'Level 3 (3 Unsur)' },
+        { x: 764, t: 'Level 4 (Final)' },
+      ].forEach((c) => {
+        const lbl = createSvgEl('text', {
+          x: c.x,
+          y: 22,
+          'text-anchor': 'middle',
+          'font-size': '10.5',
+          'font-weight': '700',
+          fill: '#64748B',
+        });
+        lbl.textContent = c.t;
+        badgeLayer.appendChild(lbl);
+      });
+
+      const visitedStates = new Set(['q0']);
+      const visitedEdges = new Map();
+      res.executedSteps.forEach((st) => {
+        visitedStates.add(st.to);
+        if (!st.isSelfLoop && st.to !== 'q_trap') {
+          const k = `${st.from}->${st.to}`;
+          if (!visitedEdges.has(k)) visitedEdges.set(k, new Set());
+          visitedEdges.get(k).add(st.sym);
+        }
+      });
+
+      // Panah Start -> q0
+      const p0 = LATTICE_POS.q0;
+      activeLayer.appendChild(createSvgEl('line', {
+        x1: 22,
+        y1: p0.y,
+        x2: p0.x - 26,
+        y2: p0.y,
+        stroke: '#0A1138',
+        'stroke-width': 1.8,
+        'marker-end': 'url(#arr-navy)',
+      }));
+
+      // Semua edge kisi latar belakang (redup)
+      ALL_LATTICE_EDGES.forEach((e) => {
+        const pt = latticeEdgePts(e.from, e.to);
+        baseLayer.appendChild(createSvgEl('line', {
+          x1: pt.x1,
+          y1: pt.y1,
+          x2: pt.x2,
+          y2: pt.y2,
+          stroke: '#E2E8F0',
+          'stroke-width': 1.1,
+          'marker-end': 'url(#arr-muted)',
+        }));
+      });
+
+      // Edge yang dilalui input
+      visitedEdges.forEach((syms, key) => {
+        const [fromId, toId] = key.split('->');
+        const isLast =
+          res.lastStep &&
+          !res.lastStep.isSelfLoop &&
+          res.lastStep.from === fromId &&
+          res.lastStep.to === toId;
+        const pt = latticeEdgePts(fromId, toId);
+        const isAcc = isLast && toId === 'q15';
+        const col = isAcc ? '#059669' : isLast ? '#0A1138' : '#2563EB';
+        const marker = isAcc ? 'url(#arr-emerald)' : isLast ? 'url(#arr-navy)' : 'url(#arr-royal)';
+
+        activeLayer.appendChild(createSvgEl('line', {
+          x1: pt.x1,
+          y1: pt.y1,
+          x2: pt.x2,
+          y2: pt.y2,
+          stroke: col,
+          'stroke-width': isLast ? 2.7 : 2.1,
+          'marker-end': marker,
+        }));
+        drawPillLabel(
+          badgeLayer,
+          pt.mx,
+          pt.my,
+          Array.from(syms).join(','),
+          isAcc ? '#ECFDF5' : '#EFF6FF',
+          isAcc ? '#6EE7B7' : '#93C5FD',
+          col
+        );
+      });
+
+      // Panah Trap jika aktif
+      if (res.activeStateId === 'q_trap' && res.stateBeforeTrap) {
+        const a = LATTICE_POS[res.stateBeforeTrap];
+        const b = LATTICE_POS.q_trap;
+        const cx = (a.x + b.x) / 2;
+        const cy = Math.max(a.y, b.y) + 28;
+        const tx = b.x + (a.x > b.x ? 25 : -25);
+        activeLayer.appendChild(createSvgEl('path', {
+          d: `M ${a.x} ${a.y + 21} Q ${cx} ${cy}, ${tx} ${b.y}`,
+          fill: 'none',
+          stroke: '#BE185D',
+          'stroke-width': 2.3,
+          'stroke-dasharray': '5 3',
+          'marker-end': 'url(#arr-crimson)',
+        }));
+        drawPillLabel(badgeLayer, (a.x + b.x) / 2, (a.y + b.y) / 2 + 16, 'X', '#FFF1F2', '#FDA4AF', '#BE185D');
+      }
+
+      // Self-loop terakhir jika ada
+      if (res.lastStep && res.lastStep.isSelfLoop) {
+        const pos = LATTICE_POS[res.lastStep.to];
+        const topR = res.lastStep.to === 'q15' ? 26 : 21;
+        const isTrap = res.lastStep.to === 'q_trap';
+        const isAcc = res.lastStep.to === 'q15';
+        const col = isTrap ? '#BE185D' : isAcc ? '#059669' : '#0A1138';
+        const marker = isTrap ? 'url(#arr-crimson)' : isAcc ? 'url(#arr-emerald)' : 'url(#arr-navy)';
+        activeLayer.appendChild(createSvgEl('path', {
+          d: `M ${pos.x - 10} ${pos.y - topR + 2} C ${pos.x - 20} ${pos.y - topR - 28}, ${pos.x + 20} ${pos.y - topR - 28}, ${pos.x + 10} ${pos.y - topR - 1}`,
+          fill: 'none',
+          stroke: col,
+          'stroke-width': 2.2,
+          'marker-end': marker,
+        }));
+        drawPillLabel(
+          badgeLayer,
+          pos.x,
+          pos.y - topR - 24,
+          `↺ ${res.lastStep.sym}`,
+          isTrap ? '#FFF1F2' : isAcc ? '#ECFDF5' : '#EFF6FF',
+          isTrap ? '#FDA4AF' : isAcc ? '#6EE7B7' : '#93C5FD',
+          col
+        );
+      }
+
+      // 17 Node State
+      const inspectedId = state.inspectedStateId || res.activeStateId;
+      STATES.forEach((st) => {
+        const pos = LATTICE_POS[st.id];
+        const isActive = res.activeStateId === st.id;
+        const isVisited = visitedStates.has(st.id);
+        const isInspected = inspectedId === st.id;
+
+        const g = createSvgEl('g', { class: 'svg-node' });
+        g.addEventListener('click', () => {
+          state.inspectedStateId = st.id;
+          renderAll();
+        });
+
+        let fill = '#FFFFFF';
+        let stroke = '#CBD5E1';
+        let strokeW = 1.6;
+        let idCol = '#0A1138';
+        let subCol = '#64748B';
+        let filterAttr = null;
+
+        if (st.id === 'q_trap') {
+          if (isActive) {
+            fill = '#BE185D';
+            stroke = '#831843';
+            strokeW = 2.2;
+            idCol = '#FFFFFF';
+            subCol = '#FCE7F3';
+            filterAttr = 'url(#glow-crimson)';
+          } else {
+            fill = '#FFF1F2';
+            stroke = isInspected ? '#BE185D' : '#FDA4AF';
+            strokeW = isInspected ? 2.2 : 1.6;
+            idCol = '#BE185D';
+            subCol = '#E11D48';
+          }
+        } else if (isActive && st.id === 'q15') {
+          fill = '#059669';
+          stroke = '#047857';
+          strokeW = 2.2;
+          idCol = '#FFFFFF';
+          subCol = '#D1FAE5';
+          filterAttr = 'url(#glow-emerald)';
+        } else if (isActive) {
+          fill = '#2563EB';
+          stroke = '#0A1138';
+          strokeW = 2.2;
+          idCol = '#FFFFFF';
+          subCol = '#DBEAFE';
+          filterAttr = 'url(#glow-royal)';
+        } else if (isVisited) {
+          fill = '#F2F9FF';
+          stroke = isInspected ? '#0A1138' : '#2563EB';
+          strokeW = isInspected ? 2.2 : 1.9;
+          idCol = '#0A1138';
+          subCol = '#2563EB';
+        } else if (isInspected) {
+          stroke = '#0A1138';
+          strokeW = 2.2;
+        }
+
+        if (st.id === 'q15') {
+          const outer = createSvgEl('circle', {
+            cx: pos.x,
+            cy: pos.y,
+            r: 26,
+            fill: isActive ? '#ECFDF5' : '#FFFFFF',
+            stroke: isActive ? '#059669' : stroke,
+            'stroke-width': 1.7,
+          });
+          if (filterAttr) outer.setAttribute('filter', filterAttr);
+          g.appendChild(outer);
+        }
+
+        const cAttrs = {
+          cx: pos.x,
+          cy: pos.y,
+          r: 21,
+          fill,
+          stroke,
+          'stroke-width': strokeW,
+        };
+        if (st.id === 'q_trap') cAttrs['stroke-dasharray'] = '4 3';
+        if (filterAttr && st.id !== 'q15') cAttrs.filter = filterAttr;
+        g.appendChild(createSvgEl('circle', cAttrs));
+
+        const t1 = createSvgEl('text', {
+          x: pos.x,
+          y: pos.y - 2,
+          'text-anchor': 'middle',
+          'font-family': 'JetBrains Mono, monospace',
+          'font-size': st.id === 'q_trap' ? '9.5' : '10.5',
+          'font-weight': '700',
+          fill: idCol,
+        });
+        t1.textContent = st.id;
+        g.appendChild(t1);
+
+        const t2 = createSvgEl('text', {
+          x: pos.x,
+          y: pos.y + 10,
+          'text-anchor': 'middle',
+          'font-family': 'JetBrains Mono, monospace',
+          'font-size': '8.2',
+          'font-weight': '600',
+          fill: subCol,
+        });
+        t2.textContent = st.subset.replace(/[{}]/g, '');
+        g.appendChild(t2);
+
+        nodeLayer.appendChild(g);
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDER INSPEKTOR STATE DI BAWAH DIAGRAM
+    // =========================================================================
+    function renderStateInspector(res) {
+      const bar = document.getElementById('stateInspectorBar');
+      const targetId = state.inspectedStateId || res.activeStateId;
+      const stObj = STATE_BY_ID[targetId];
+
+      let classification = 'Intermediate State (Transisi)';
+      let badgeCls = 'border-blue-200 bg-blue-50 text-royal';
+      if (stObj.id === 'q0') {
+        classification = 'Start State (State Awal)';
+        badgeCls = 'border-slate-300 bg-white text-navy';
+      } else if (stObj.id === 'q15') {
+        classification = 'Final / Accepting State (Diterima)';
+        badgeCls = 'border-emerald-300 bg-emerald-50 text-emerald-800';
+      } else if (stObj.id === 'q_trap') {
+        classification = 'Absorbing Trap State (Ditolak)';
+        badgeCls = 'border-rose-300 bg-rose-50 text-crimson';
+      }
+
+      const satisfiedText =
+        stObj.id === 'q_trap'
+          ? 'Tidak berlaku (karakter ilegal terdeteksi)'
+          : stObj.elements.length === 0
+          ? 'Belum ada (∅)'
+          : stObj.elements.map((e) => `${e} (${CLASS_META[e].label})`).join(', ');
+
+      const missingList =
+        stObj.id === 'q_trap'
+          ? '-'
+          : REQ_CLASSES.filter((c) => !(stObj.mask & BIT[c]))
+              .map((c) => `${c} (${CLASS_META[c].label})`)
+              .join(', ') || 'Tidak ada (Lengkap)';
+
+      bar.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="rounded-md border border-navy/20 bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-navy">
+            ${stObj.id} ${stObj.subset}
+          </span>
+          <span class="rounded-md border px-2.5 py-1 text-[11px] font-bold ${badgeCls}">
+            ${classification}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+          <span><strong class="text-navy">Terpenuhi:</strong> ${satisfiedText}</span>
+          <span><strong class="text-navy">Kurang:</strong> ${missingList}</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. RENDER KARTU 1 (STATUS, 4 UNSUR, & PITA KARAKTER)
+    // =========================================================================
+    function renderCardOne(res) {
+      document.getElementById('charLengthInfo').textContent = `${res.inputStr.length} karakter`;
+
+      // Pil Status Utama
+      const pill = document.getElementById('liveStatusPill');
+      const dot = document.getElementById('liveStatusDot');
+      const text = document.getElementById('liveStatusText');
+      const banner = document.getElementById('tapeSummaryBanner');
+
+      if (res.verdict === 'ACCEPTED') {
+        pill.className = 'inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-50 px-4 py-1.5 font-mono text-xs font-bold tracking-wide text-emerald-800';
+        dot.className = 'h-2 w-2 rounded-full bg-emeraldAcc';
+        text.textContent = 'DITERIMA • q15';
+
+        banner.className = 'mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-medium text-emerald-900';
+        banner.textContent = 'Diterima pada state akhir q15 — Seluruh 4 kelas karakter wajib terpenuhi.';
+      } else if (res.verdict === 'TRAP') {
+        pill.className = 'inline-flex items-center gap-2 rounded-full border border-rose-300 bg-rose-50 px-4 py-1.5 font-mono text-xs font-bold tracking-wide text-crimson';
+        dot.className = 'h-2 w-2 rounded-full bg-crimson';
+        text.textContent = 'DITOLAK • q_trap';
+
+        const bad = res.trapChar === ' ' ? 'spasi' : `'${escapeHtml(formatGlyph(res.trapChar || '?'))}'`;
+        banner.className = 'mt-3 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-xs font-medium text-crimson';
+        banner.innerHTML = `Ditolak pada q_trap — Karakter ilegal (${bad}) memicu transisi ke absorbing error state.`;
+      } else {
+        pill.className = 'inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-1.5 font-mono text-xs font-bold tracking-wide text-amber-900';
+        dot.className = 'h-2 w-2 rounded-full bg-amber-500';
+        text.textContent = `BELUM LENGKAP • ${res.activeStateId}`;
+
+        banner.className = 'mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-700';
+        if (res.limit === 0) {
+          banner.textContent = 'Berada di state awal q0 — Ketik karakter pada kolom di atas untuk memulai pembacaan DFA.';
+        } else {
+          banner.innerHTML = `Berada di <strong>${res.activeStateId}</strong> — Masih memerlukan: <strong>${res.missingClasses.join(', ')}</strong>.`;
+        }
+      }
+
+      // 4 Kartu Kelas Karakter
+      const isTrap = res.activeStateId === 'q_trap';
+      let metCount = 0;
+
+      REQ_CLASSES.forEach((cls) => {
+        const card = document.getElementById(`reqCard-${cls}`);
+        const icon = document.getElementById(`reqIcon-${cls}`);
+        const ok = !isTrap && Boolean(res.activeState.mask & BIT[cls]);
+        if (ok) metCount++;
+
+        if (ok) {
+          card.className = 'flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-3 transition';
+          icon.className = 'flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white';
+        } else {
+          card.className = 'flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-3 transition';
+          icon.className = 'flex h-6 w-6 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-300';
+        }
+      });
+
+      const prog = document.getElementById('reqProgressText');
+      if (isTrap) {
+        prog.textContent = 'Trap State';
+        prog.className = 'font-mono text-xs font-bold text-crimson';
+      } else if (metCount === 4) {
+        prog.textContent = '4 / 4 Terpenuhi';
+        prog.className = 'font-mono text-xs font-bold text-emerald-700';
+      } else {
+        prog.textContent = `${metCount} / 4 Terpenuhi`;
+        prog.className = 'font-mono text-xs font-bold text-slate-600';
+      }
+
+      // Pita Pembacaan Karakter
+      const tape = document.getElementById('characterTape');
+      const isStartActive = res.limit === 0;
+
+      let html = `
+        <button
+          type="button"
+          onclick="jumpToStep(0)"
+          class="flex shrink-0 flex-col items-center justify-center rounded-xl border px-3.5 py-2.5 text-center transition ${
+            isStartActive
+              ? 'border-royal bg-ice ring-2 ring-royal/20'
+              : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+          }"
+        >
+          <span class="font-mono text-[10px] font-bold uppercase text-slate-500">Idx 0</span>
+          <span class="mt-1 font-mono text-xs font-extrabold text-navy">q0</span>
+          <span class="mt-0.5 font-mono text-[10px] text-slate-400">Start</span>
+        </button>
+      `;
+
+      if (res.allSteps.length === 0) {
+        html += `<div class="flex items-center px-3 text-xs text-slate-400">Belum ada token karakter pada pita input.</div>`;
+        tape.innerHTML = html;
+        return;
+      }
+
+      res.allSteps.forEach((st) => {
+        const isCurrent = res.limit === st.index;
+        const isUnreached = st.index > res.limit;
+        const glyph = escapeHtml(formatGlyph(st.char));
+        const meta = CLASS_META[st.sym];
+
+        let cardCls = 'border-slate-200 bg-white hover:border-slate-300';
+        if (isCurrent) {
+          if (st.to === 'q15') cardCls = 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20';
+          else if (st.to === 'q_trap') cardCls = 'border-crimson bg-rose-50/70 ring-2 ring-crimson/20';
+          else cardCls = 'border-royal bg-ice ring-2 ring-royal/20';
+        } else if (isUnreached) {
+          cardCls = 'border-slate-200 bg-slate-50/50 opacity-45 hover:opacity-85';
+        }
+
+        const stateTransitionText = st.isSelfLoop ? `${st.to} (↺)` : `→ ${st.to}`;
+
+        html += `
+          <button
+            type="button"
+            onclick="jumpToStep(${st.index})"
+            class="flex min-w-[82px] shrink-0 flex-col items-start rounded-xl border px-3 py-2.5 text-left transition ${cardCls}"
+          >
+            <div class="flex w-full items-center justify-between gap-2">
+              <span class="font-mono text-[10px] font-semibold text-slate-400">#${st.index}</span>
+              <span class="rounded border px-1.5 py-0.2 font-mono text-[10px] font-bold ${meta.pill}">${st.sym}</span>
+            </div>
+            <div class="mt-1 font-mono text-sm font-extrabold text-navy">'${glyph}'</div>
+            <div class="mt-0.5 font-mono text-[11px] font-semibold text-slate-600">${stateTransitionText}</div>
+          </button>
+        `;
+      });
+
+      tape.innerHTML = html;
+      const activeCard = tape.children[res.limit];
+      if (activeCard) {
+        activeCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDER KARTU 3 — TABEL TRANSISI DINAMIS BERDASARKAN INPUT
+    // =========================================================================
+    function renderCardThree(res) {
+      const host = document.getElementById('transitionTableHost');
+
+      if (res.allSteps.length === 0) {
+        host.innerHTML = `
+          <div class="flex flex-col items-center justify-center px-6 py-14 text-center">
+            <div class="mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-ice text-royal">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+            </div>
+            <p class="text-sm font-bold text-navy">Belum ada karakter yang diinputkan</p>
+            <p class="mt-1 max-w-md text-xs leading-relaxed text-slate-500">
+              Ketik kata sandi pada Kartu 01 di atas untuk menghasilkan tabel transisi per karakter secara langsung.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.tableTab === 'trace') {
+        renderTraceTable(host, res);
+      } else {
+        renderUniqueMatrixTable(host, res);
+      }
+    }
+
+    // Tab A: Jejak Transisi Per Karakter (7 Kolom)
+    function renderTraceTable(host, res) {
+      const rows = res.allSteps
+        .map((st) => {
+          const isCurrent = res.limit === st.index;
+          const isFuture = st.index > res.limit;
+          const glyph = escapeHtml(formatGlyph(st.char));
+          const charLabel = st.char === ' ' ? '␣ (spasi)' : `'${glyph}'`;
+          const meta = CLASS_META[st.sym];
+
+          let rowCls = 'bg-white hover:bg-slate-50';
+          if (isCurrent) {
+            rowCls = 'bg-[#EFF9FF] border-l-4 border-l-royal';
+          } else if (isFuture) {
+            rowCls = 'bg-slate-50/40 opacity-50 hover:opacity-90';
+          }
+
+          let destPill = `<span class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-xs font-bold text-navy">${st.to}</span>`;
+          if (st.to === 'q15') {
+            destPill = `<span class="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800">q15</span>`;
+          } else if (st.to === 'q_trap') {
+            destPill = `<span class="rounded-md border border-rose-300 bg-rose-50 px-2.5 py-0.5 font-mono text-xs font-bold text-crimson">q_trap</span>`;
+          }
+
+          return `
+            <tr
+              onclick="jumpToStep(${st.index})"
+              title="Klik untuk melompat ke langkah #${st.index}"
+              class="cursor-pointer transition-colors ${rowCls}"
+            >
+              <td class="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-bold text-slate-600">
+                #${st.index}
+                ${isCurrent ? '<span class="ml-1.5 rounded bg-royal px-1.5 py-0.5 text-[10px] font-bold text-white">Aktif</span>' : ''}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-extrabold text-navy">
+                ${charLabel}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5">
+                <span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${meta.pill}">
+                  ${st.sym} <span class="font-sans text-[11px] font-medium">(${meta.label})</span>
+                </span>
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-slate-700">
+                ${st.from}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-royal">
+                δ(${st.from}, '${glyph}') → ${st.to}
+              </td>
+              <td class="whitespace-nowrap px-4 py-3.5">
+                ${destPill}
+              </td>
+              <td class="px-6 py-3.5 text-xs font-medium text-slate-700">
+                <span class="font-bold text-navy">${st.kind}:</span> ${st.detail}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      host.innerHTML = `
+        <table class="w-full min-w-[840px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-6 py-3.5">Langkah</th>
+              <th class="px-4 py-3.5">Karakter Input</th>
+              <th class="px-4 py-3.5">Kelas (σ)</th>
+              <th class="px-4 py-3.5">State Asal</th>
+              <th class="px-4 py-3.5">Transisi δ(q, c)</th>
+              <th class="px-4 py-3.5">State Tujuan</th>
+              <th class="px-6 py-3.5">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // Tab B: Matriks Karakter Unik
+    function renderUniqueMatrixTable(host, res) {
+      const uniqueChars = [];
+      const seenChars = new Set();
+      res.allSteps.forEach((st) => {
+        if (!seenChars.has(st.char)) {
+          seenChars.add(st.char);
+          uniqueChars.push({ char: st.char, sym: st.sym });
+        }
+      });
+
+      const visitedStates = [];
+      const seenStates = new Set();
+      const pushState = (id) => {
+        if (!seenStates.has(id)) {
+          seenStates.add(id);
+          visitedStates.push(id);
+        }
+      };
+      pushState('q0');
+      res.allSteps.forEach((st) => pushState(st.to));
+
+      const executedEdges = new Set(res.executedSteps.map((st) => `${st.from}::${st.char}`));
+
+      const colHeaders = uniqueChars
+        .map((item) => {
+          const g = escapeHtml(formatGlyph(item.char));
+          const meta = CLASS_META[item.sym];
+          return `
+            <th class="px-4 py-3.5 text-center">
+              <div class="font-mono text-xs font-extrabold text-navy">'${g}'</div>
+              <div class="mt-1 inline-block rounded border px-1.5 py-0.2 font-mono text-[10px] font-bold ${meta.pill}">
+                ${item.sym}
+              </div>
+            </th>
+          `;
+        })
+        .join('');
+
+      const rows = visitedStates
+        .map((stId) => {
+          const stObj = STATE_BY_ID[stId];
+          const isCurrent = res.activeStateId === stId;
+
+          let stateBadge = `<span class="font-mono text-xs font-bold text-navy">${stId}</span>`;
+          if (stId === 'q15') {
+            stateBadge = `<span class="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">q15</span>`;
+          } else if (stId === 'q_trap') {
+            stateBadge = `<span class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 font-mono text-xs font-bold text-crimson">q_trap</span>`;
+          }
+
+          const cells = uniqueChars
+            .map((item) => {
+              const target = delta(stId, item.sym);
+              const wasTaken = executedEdges.has(`${stId}::${item.char}`);
+              const isSelf = target === stId;
+
+              let cellBg = '';
+              let cellContent = `<span class="font-mono text-xs ${isSelf ? 'text-slate-400' : 'font-semibold text-slate-700'}">${target}</span>`;
+
+              if (wasTaken) {
+                cellBg = 'bg-[#EFF9FF]';
+                if (target === 'q15') {
+                  cellContent = `<span class="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800">→ q15</span>`;
+                } else if (target === 'q_trap') {
+                  cellContent = `<span class="rounded-md border border-rose-300 bg-rose-50 px-2 py-0.5 font-mono text-xs font-bold text-crimson">→ q_trap</span>`;
+                } else {
+                  cellContent = `<span class="rounded-md border border-royal/30 bg-white px-2 py-0.5 font-mono text-xs font-bold text-royal shadow-2xs">→ ${target}</span>`;
+                }
+              }
+
+              return `<td class="px-4 py-3 text-center ${cellBg}">${cellContent}</td>`;
+            })
+            .join('');
+
+          return `
+            <tr class="${isCurrent ? 'bg-[#EFF9FF]/60 border-l-4 border-l-royal' : 'bg-white hover:bg-slate-50'}">
+              <td class="whitespace-nowrap px-6 py-3">
+                ${stateBadge}
+                <span class="ml-1.5 font-mono text-[11px] text-slate-500">${stObj.subset}</span>
+                ${isCurrent ? '<span class="ml-1.5 rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold text-white">Aktif</span>' : ''}
+              </td>
+              ${cells}
+            </tr>
+          `;
+        })
+        .join('');
+
+      host.innerHTML = `
+        <table class="w-full min-w-[640px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-6 py-3.5">State Dikunjungi</th>
+              ${colHeaders}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // =========================================================================
+    // 8. SINKRONISASI UTAMA & KONTROL INTERAKSI
+    // =========================================================================
+    function renderAll() {
+      const rawVal = document.getElementById('passwordInput').value;
+      const res = evaluateDFA(rawVal, state.stepCursor);
+      state.result = res;
+
+      // Update Kontrol Playback
+      const total = res.allSteps.length;
+      const pos = res.limit;
+      document.getElementById('stepBadge').textContent = `${pos} / ${total}`;
+      document.getElementById('btnFirst').disabled = pos <= 0;
+      document.getElementById('btnPrev').disabled = pos <= 0;
+      document.getElementById('btnNext').disabled = pos >= total;
+      document.getElementById('btnLast').disabled = pos >= total;
+
+      // Render 3 Kartu Utama
+      renderCardOne(res);
+
+      const svg = document.getElementById('dfaDiagramSvg');
+      if (state.diagramMode === 'focused') {
+        renderFocusedDiagram(svg, res);
+      } else {
+        renderFullLatticeDiagram(svg, res);
+      }
+
+      renderStateInspector(res);
+      renderCardThree(res);
+    }
+
+    function startSimulationScroll() {
+      const input = document.getElementById('passwordInput');
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        input.focus();
+      }, 280);
+    }
+
+    function cycleSamplePreset() {
+      stopPlayback();
+      state.sampleIdx = (state.sampleIdx + 1) % QUICK_SAMPLES.length;
+      document.getElementById('passwordInput').value = QUICK_SAMPLES[state.sampleIdx];
+      state.stepCursor = null;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function applyPreset(str) {
+      stopPlayback();
+      document.getElementById('passwordInput').value = str;
+      state.stepCursor = null;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function appendSymbol(cls) {
+      stopPlayback();
+      document.getElementById('passwordInput').value += INJECT_SAMPLE[cls];
+      state.stepCursor = null;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function resetInput() {
+      stopPlayback();
+      document.getElementById('passwordInput').value = '';
+      state.stepCursor = null;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function toggleVisibility() {
+      state.showText = !state.showText;
+      const input = document.getElementById('passwordInput');
+      input.type = state.showText ? 'text' : 'password';
+      document.getElementById('eyeShow').classList.toggle('hidden', !state.showText);
+      document.getElementById('eyeHide').classList.toggle('hidden', state.showText);
+    }
+
+    function switchDiagramMode(mode) {
+      state.diagramMode = mode;
+      const active = 'rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-navy shadow-2xs transition';
+      const inactive = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-navy';
+      document.getElementById('modeFocusedBtn').className = mode === 'focused' ? active : inactive;
+      document.getElementById('modeFullBtn').className = mode === 'full' ? active : inactive;
+      renderAll();
+    }
+
+    function switchTableTab(tab) {
+      state.tableTab = tab;
+      const active = 'rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-navy shadow-2xs transition';
+      const inactive = 'rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-navy';
+      document.getElementById('tabTraceBtn').className = tab === 'trace' ? active : inactive;
+      document.getElementById('tabMatrixBtn').className = tab === 'matrix' ? active : inactive;
+      renderCardThree(state.result);
+    }
+
+    function stopPlayback() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      state.isPlaying = false;
+      document.getElementById('playText').textContent = 'Play';
+      document.getElementById('playGlyph').classList.remove('hidden');
+      document.getElementById('pauseGlyph').classList.add('hidden');
+    }
+
+    function togglePlayback() {
+      if (state.isPlaying) {
+        stopPlayback();
+        return;
+      }
+
+      const input = document.getElementById('passwordInput');
+      if (!input.value) input.value = 'p@ssW0rd';
+
+      const len = input.value.length;
+      state.isPlaying = true;
+      state.inspectedStateId = null;
+      document.getElementById('playText').textContent = 'Pause';
+      document.getElementById('playGlyph').classList.add('hidden');
+      document.getElementById('pauseGlyph').classList.remove('hidden');
+
+      if (state.stepCursor === null || state.stepCursor >= len) {
+        state.stepCursor = 0;
+      }
+      renderAll();
+
+      state.timerId = setInterval(() => {
+        if (state.stepCursor >= len) {
+          state.stepCursor = null;
+          stopPlayback();
+          renderAll();
+          return;
+        }
+        state.stepCursor += 1;
+        renderAll();
+        if (state.stepCursor >= len) {
+          state.stepCursor = null;
+          stopPlayback();
+        }
+      }, 500);
+    }
+
+    function goFirst() {
+      stopPlayback();
+      state.stepCursor = 0;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function goPrev() {
+      stopPlayback();
+      const len = document.getElementById('passwordInput').value.length;
+      const cur = state.stepCursor === null ? len : state.stepCursor;
+      state.stepCursor = Math.max(0, cur - 1);
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function goNext() {
+      stopPlayback();
+      const len = document.getElementById('passwordInput').value.length;
+      const cur = state.stepCursor === null ? len : state.stepCursor;
+      const nxt = Math.min(len, cur + 1);
+      state.stepCursor = nxt === len ? null : nxt;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function goLast() {
+      stopPlayback();
+      state.stepCursor = null;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    function jumpToStep(idx) {
+      stopPlayback();
+      const len = document.getElementById('passwordInput').value.length;
+      state.stepCursor = idx >= len ? null : idx;
+      state.inspectedStateId = null;
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const input = document.getElementById('passwordInput');
+      input.addEventListener('input', () => {
+        stopPlayback();
+        state.stepCursor = null;
+        state.inspectedStateId = null;
+        renderAll();
+      });
+      renderAll();
+    });
+  </script>
+</body>
+</html>
